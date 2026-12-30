@@ -1,0 +1,13 @@
+label,support,B0_FN,B0_FP,E1_FN,E1_FP
+Enkaz Kaldirma,562,39,62,39,54
+Barınma,269,10,13,12,11
+Alakasiz,213,33,51,43,44
+Yemek,128,7,13,9,11
+Isinma,104,8,22,17,11
+Giysi,84,11,10,8,12
+Arama Ekipmani,75,25,10,22,14
+Saglik,71,20,6,20,5
+Elektrik Kaynagi,38,8,16,7,15
+Su,36,2,5,2,6
+Lojistik,21,9,4,9,10
+Diger_Ihtiyac,6,1,4,3,1
