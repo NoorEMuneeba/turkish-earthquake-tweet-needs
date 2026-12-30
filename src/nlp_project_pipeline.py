@@ -1,23 +1,17 @@
-# Source code exported from notebook/NLP_Project_Final.ipynb (Colab-only lines start with '# !' or '# %').
+# Cross-Lingual Transfer from English Crisis Data for Multi-Label Classification of
+# Humanitarian Needs in Turkish Earthquake Tweets
+# Noor E Muneeba (2600460906), YCEN106 Natural Language Processing, Istanbul Arel University
+# Python export of notebook/NLP_Project_Final.ipynb. Colab shell/magic lines are commented out.
+# The notebook is the reference version; run it in Google Colab with a GPU.
 
 
-# # Cross-Lingual Transfer from English Crisis Data for Multi-Label Classification of Humanitarian Needs in Turkish Earthquake Tweets
-# 
-# **Noor E Muneeba** (2600460906) · Department of Computer Engineering (M.Sc.), Istanbul Arel University
-# YCEN106 Natural Language Processing · Fall 2026 · Final project
-# 
-# This notebook classifies Turkish tweets from the February 2023 Kahramanmaraş earthquakes into 12 humanitarian-need labels (multi-label) and tests whether an intermediate fine-tuning stage on English crisis tweets (HumAID) improves XLM-RoBERTa-base compared with Turkish-only fine-tuning, under the same split, training budget and seeds.
-# 
-# | Model | Description |
-# |---|---|
-# | TF-IDF + LR | Character n-gram reference baseline |
-# | BiGRU + attention | Recurrent reference model trained from scratch |
-# | B0 | XLM-RoBERTa-base fine-tuned on Turkish only (baseline) |
-# | E1 | XLM-RoBERTa-base → English HumAID stage → same Turkish fine-tuning (candidate) |
+# ============================================================================
+# Cross-Lingual Transfer from English Crisis Data for Multi-Label Classification of Humanitarian Needs in Turkish Earthquake Tweets
+# ============================================================================
 
-
-# ## 1. Environment setup
-
+# ============================================================================
+# 1. Environment setup
+# ============================================================================
 # GPU check, Google Drive, project folders, extra package
 # !nvidia-smi -L
 # !pip install -q iterative-stratification
@@ -35,9 +29,9 @@ ENV = {"python": platform.python_version(), "torch": torch.__version__, "cuda": 
 json.dump(ENV, open(f'{ROOT}/results/environment.json', 'w'), indent=2)
 print(json.dumps(ENV, indent=2))
 
-
-# ## 2. Data access: Deprem Yapay Zeka intent dataset v1.3 (Turkish, primary)
-
+# ============================================================================
+# 2. Data access: Deprem Yapay Zeka intent dataset v1.3 (Turkish, primary)
+# ============================================================================
 import pandas as pd
 from datasets import load_dataset
 try:
@@ -51,9 +45,9 @@ print("Shape:", tr_df.shape, "| columns:", tr_df.columns.tolist())
 print("\nRaw label counts:"); print(tr_df.explode("label")["label"].value_counts())
 print("\nLabels per tweet:"); print(tr_df["label"].apply(len).value_counts().sort_index())
 
-
-# ## 3. Audit, de-duplication, near-duplicate grouping and personal-data masking
-
+# ============================================================================
+# 3. Audit, de-duplication, near-duplicate grouping and personal-data masking
+# ============================================================================
 import re, numpy as np, pandas as pd
 from collections import Counter
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -107,9 +101,9 @@ def mask_pii(t):
 df["text_masked"] = df["text"].apply(mask_pii)
 for t in df["text_masked"].head(3): print(" ", t[:150])
 
-
-# ## 4. Label map (K = 12) and leakage-aware grouped 70/15/15 split (saved manifest)
-
+# ============================================================================
+# 4. Label map (K = 12) and leakage-aware grouped 70/15/15 split (saved manifest)
+# ============================================================================
 import json, os
 from sklearn.preprocessing import MultiLabelBinarizer
 from iterstrat.ml_stratifiers import MultilabelStratifiedShuffleSplit
@@ -152,9 +146,9 @@ json.dump({"labels": LABELS, "label_map": LABEL_MAP, "near_dup_similarity": SIM,
 table.to_csv(f"{ROOT}/results/split_label_counts.csv")
 print("Saved manifest, clean data, label config and count table to", DATA)
 
-
-# ## 5. Exploratory data analysis (Turkish and English data)
-
+# ============================================================================
+# 5. Exploratory data analysis (Turkish and English data)
+# ============================================================================
 import matplotlib.pyplot as plt
 FIG = f"{ROOT}/results"
 EN = {"Enkaz Kaldirma": "Rescue/debris", "Barınma": "Shelter", "Alakasiz": "Irrelevant", "Yemek": "Food",
@@ -198,9 +192,9 @@ hum = pd.concat([humaid[e][s].to_pandas().assign(event_type=e, split=s) for e in
 print("\nHumAID total:", len(hum))
 print(pd.crosstab(hum["class_label"], hum["split"]).sort_values("train", ascending=False))
 
-
-# ## 6. Reload the saved split and define evaluation utilities
-
+# ============================================================================
+# 6. Reload the saved split and define evaluation utilities
+# ============================================================================
 import json, time, numpy as np, pandas as pd
 from sklearn.preprocessing import MultiLabelBinarizer
 from sklearn.metrics import f1_score, precision_recall_fscore_support
@@ -234,9 +228,9 @@ def save_result(name, split, summ, per, th=None, extra=None):
     json.dump(out, open(f"{RES}/{name}_{split}.json", "w"), indent=2)
     per.to_csv(f"{RES}/{name}_{split}_perclass.csv", index=False)
 
-
-# ## 7. Reference baseline 1: TF-IDF (character n-grams) + one-vs-rest logistic regression
-
+# ============================================================================
+# 7. Reference baseline 1: TF-IDF (character n-grams) + one-vs-rest logistic regression
+# ============================================================================
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.multiclass import OneVsRestClassifier
@@ -257,9 +251,9 @@ for split, y, p in [("val", Yva, p_va), ("test", Yte, p_te)]:
 print(f"Training time: {train_time:.1f} s | features: {Xtr.shape[1]}")
 print(per)
 
-
-# ## 8. XLM-RoBERTa model, data pipeline and generic training loop (shared by B0 and E1)
-
+# ============================================================================
+# 8. XLM-RoBERTa model, data pipeline and generic training loop (shared by B0 and E1)
+# ============================================================================
 import os, gc, time, torch, torch.nn as nn, torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from torch.utils.tensorboard import SummaryWriter
@@ -386,9 +380,9 @@ pos = Ytr.sum(0)
 POS_WEIGHT = torch.tensor(np.sqrt((len(Ytr) - pos) / pos), dtype=torch.float32)
 print(pd.Series(POS_WEIGHT.numpy().round(2), index=LABELS))
 
-
-# ## 9. Final training configuration (10 epochs, patience 3, seeds 13/42/2026) and resumable helpers
-
+# ============================================================================
+# 9. Final training configuration (10 epochs, patience 3, seeds 13/42/2026) and resumable helpers
+# ============================================================================
 import os, re, json, math, time, shutil, numpy as np, pandas as pd, torch
 EPOCHS, PATIENCE, SEEDS = 10, 3, [13, 42, 2026]       # revised budget (Section 5.6 of the paper)
 CKPT_DRIVE = f"{ROOT}/checkpoints"; os.makedirs(CKPT_DRIVE, exist_ok=True)
@@ -448,9 +442,9 @@ def test_once(name):
     return load_res(name, "test")
 print("Checkpoint 2 helpers ready.")
 
-
-# ## 10. B0 (Turkish only): learning-rate selection on VALIDATION (seed 42)
-
+# ============================================================================
+# 10. B0 (Turkish only): learning-rate selection on VALIDATION (seed 42)
+# ============================================================================
 # B0 with the revised budget: learning rate chosen on VALIDATION from {3e-5, 5e-5} (seed 42)
 LR_GRID = [3e-5, 5e-5]
 for lr in LR_GRID:
@@ -469,9 +463,9 @@ for lr in LR_GRID:                                      # free Drive space: dele
     if lr != LR_FINAL and os.path.exists(p):
         os.remove(p)
 
-
-# ## 11. B0: three seeds with the frozen configuration, single test evaluation each
-
+# ============================================================================
+# 11. B0: three seeds with the frozen configuration, single test evaluation each
+# ============================================================================
 # B0 for all three seeds with the frozen configuration, each evaluated once on TEST
 LR_FINAL = json.load(open(f"{RES}/selected_config_v2.json"))["LR_FINAL"]
 for seed in SEEDS:
@@ -481,9 +475,9 @@ for seed in SEEDS:
     run_turkish(name, LR_FINAL, seed)
     test_once(name)
 
-
-# ## 12. HumAID (English) data for the E1 intermediate stage
-
+# ============================================================================
+# 12. HumAID (English) data for the E1 intermediate stage
+# ============================================================================
 from datasets import load_dataset
 from sklearn.model_selection import train_test_split
 events = ["earthquake", "fire", "flood", "hurricane"]
@@ -502,9 +496,9 @@ h_sub[["tweet_id", "event", "class_label"]].to_csv(f"{DATA}/humaid_subset20k_man
 print("HumAID classes:", H_CLASSES)
 print("Subset:", len(h_sub), "| dev:", len(h_dev)); print(h_sub["class_label"].value_counts())
 
-
-# ## 13. E1 (candidate): English HumAID stage → identical Turkish fine-tuning (3 seeds)
-
+# ============================================================================
+# 13. E1 (candidate): English HumAID stage → identical Turkish fine-tuning (3 seeds)
+# ============================================================================
 # E1 = stage 1 (English HumAID, 10-way softmax, 2 epochs) -> keep encoder, drop head -> stage 2 (Turkish, same as B0)
 import inspect
 LR_FINAL = json.load(open(f"{RES}/selected_config_v2.json"))["LR_FINAL"]
@@ -536,9 +530,9 @@ for seed in SEEDS:
     if enc and os.path.exists(enc):
         os.remove(enc)
 
-
-# ## 14. Reference baseline 2: BiGRU + additive attention trained from scratch (3 seeds)
-
+# ============================================================================
+# 14. Reference baseline 2: BiGRU + additive attention trained from scratch (3 seeds)
+# ============================================================================
 # Reference model 2: 2-layer BiGRU + additive attention, trained from scratch (word vocabulary from TRAIN only)
 from collections import Counter
 def wtok(t):
@@ -612,9 +606,9 @@ def run_bigru(seed, epochs=30, patience=4, lr=1e-3, bs=64):
 for s in SEEDS:
     run_bigru(s)
 
-
-# ## 15. Results: main comparison, B0 vs E1 decision rule, per-class results, learning curves, resources
-
+# ============================================================================
+# 15. Results: main comparison, B0 vs E1 decision rule, per-class results, learning curves, resources
+# ============================================================================
 import matplotlib.pyplot as plt
 LR_FINAL = json.load(open(f"{RES}/selected_config_v2.json"))["LR_FINAL"]
 MODELS = {"TF-IDF + LR": ["TFIDF_LR"],
@@ -685,9 +679,9 @@ for s in SEEDS:
                          "source_dev_macro_f1": round(max(h["val_macro_f1"] for h in r["history"]), 4)})
 resources = pd.DataFrame(res_rows); resources.to_csv(f"{RES}/cp2_resources.csv", index=False); print("\n", resources.to_string(index=False))
 
-
-# ## 16. Error analysis (seed 42, held-out test set)
-
+# ============================================================================
+# 16. Error analysis (seed 42, held-out test set)
+# ============================================================================
 b0n, e1n = f"B0_lr{LR_FINAL:.0e}_s42", f"E1_lr{LR_FINAL:.0e}_s42"
 P = {m: (np.load(f"{RES}/{n}_test_probs.npy") >= np.array(load_res(n)["thresholds"])).astype(int)
      for m, n in [("B0", b0n), ("E1", e1n)]}
@@ -744,9 +738,9 @@ print("\nSample failures of E1:"); print(ex[~ex.E1_ok].sample(min(8, (~ex.E1_ok)
 print("\nFixed by E1 (B0 wrong, E1 right):"); print(ex[~ex.B0_ok & ex.E1_ok].head(4)[["row_id", "text", "true", "B0_pred", "E1_pred"]].to_string(index=False))
 print("\nBroken by E1 (B0 right, E1 wrong):"); print(ex[ex.B0_ok & ~ex.E1_ok].head(4)[["row_id", "text", "true", "B0_pred", "E1_pred"]].to_string(index=False))
 
-
-# ## 17. Inference demonstration with the validation-selected checkpoint, and resource measurement
-
+# ============================================================================
+# 17. Inference demonstration with the validation-selected checkpoint, and resource measurement
+# ============================================================================
 # Final model = whichever of B0/E1 has the higher MEAN VALIDATION macro-F1 (seed-42 checkpoint is used for the demo)
 val_mean = {"B0": np.mean([load_res(n)["macro_f1"] for n in B0_RUNS]), "E1": np.mean([load_res(n)["macro_f1"] for n in E1_RUNS])}
 FINAL = (B0_RUNS if val_mean["B0"] >= val_mean["E1"] else E1_RUNS)[1]
@@ -782,15 +776,108 @@ res = {"final_run": FINAL, "cpu_latency_ms_median": round(1000 * float(np.median
        "checkpoint_size_gb": round(os.path.getsize(ckpt_file(FINAL)) / 1e9, 2)}
 json.dump(res, open(f"{RES}/cp2_inference_resources.json", "w"), indent=2); print("\n", res)
 
+# ============================================================================
+# 17b. Low-resource experiment (RQ3): 100 and 500 Turkish training tweets
+# ============================================================================
+# RQ3 (low-resource setting): B0 vs E1 when only 100 or 500 Turkish training tweets are available.
+# Same validation/test sets, budget, learning rate, thresholds and seeds as the main experiment.
+import inspect
+from iterstrat.ml_stratifiers import MultilabelStratifiedShuffleSplit
+LR_FINAL = json.load(open(f"{RES}/selected_config_v2.json"))["LR_FINAL"]
+assert EPOCHS == 10 and "EPOCHS" in inspect.getsource(run_turkish)   # same budget as the main runs
+SIZES = [500, 100]
 
-# ## 18. TensorBoard logs
+def nested_subsets(sizes, seed=42):
+    """Nested, label-stratified subsets of the TRAIN split (100 ⊂ 500), identical for all seeds and both models."""
+    idx, out = np.arange(len(tr)), {}
+    for n in sorted(sizes, reverse=True):
+        mss = MultilabelStratifiedShuffleSplit(n_splits=1, test_size=n / len(idx), random_state=seed)
+        _, pick = next(mss.split(np.zeros(len(idx)), Ytr[idx]))
+        idx = np.sort(idx[pick]); out[n] = idx
+    return out
 
+SUB = nested_subsets(SIZES)
+for n, ix in SUB.items():
+    pd.DataFrame({"row_id": tr["row_id"].values[ix]}).to_csv(f"{RES}/lowres_train_manifest_{n}.csv", index=False)
+    print(f"{n} training tweets ->", len(ix), "| positives per label:", dict(zip([EN[l] for l in LABELS], Ytr[ix].sum(0).tolist())))
+
+def run_subset(name, n, seed, init_encoder=None):
+    """Turkish fine-tuning on a training subset; thresholds tuned on the full validation set."""
+    if done(name):
+        return load_res(name)
+    ix = SUB[n]; y = Ytr[ix]
+    pos = np.maximum(y.sum(0), 1)                                   # avoid division by zero for absent labels
+    pw = torch.tensor(np.sqrt((len(y) - pos) / pos), dtype=torch.float32)
+    info, vlog = train_model(name, tr["text_masked"].iloc[ix], y, va["text_masked"], Yva, len(LABELS), lr=LR_FINAL,
+                             seed=seed, init_encoder=init_encoder, pos_weight=pw, epochs=EPOCHS, patience=PATIENCE)
+    vprob = torch.sigmoid(vlog).numpy(); th = tune_thresholds(Yva, vprob)
+    summ, per = evaluate(Yva, vprob, th)
+    save_result(name, "val", summ, per, th, {**info, "n_train": int(len(ix))})
+    print(f"[{name}] VAL:", summ)
+    return load_res(name)
+
+def drop_local(name):
+    p = f"{LOCAL_CKPT}/{name}.pt"
+    if os.path.exists(p):
+        os.remove(p)
+
+for seed in SEEDS:
+    names = [f"LR{n}_{m}_s{seed}" for n in SIZES for m in ["B0", "E1"]]
+    if all(done(x, "test") for x in names):
+        print("seed", seed, "already finished"); continue
+    enc = None
+    for n in SIZES:
+        b, e = f"LR{n}_B0_s{seed}", f"LR{n}_E1_s{seed}"
+        if not done(b, "test"):
+            run_subset(b, n, seed); test_once(b); drop_local(b)
+        if not done(e, "test"):
+            if not done(e):
+                enc = enc or source_stage(seed)                     # English HumAID stage, reused for both sizes
+            run_subset(e, n, seed, init_encoder=enc); test_once(e); drop_local(e)
+    if enc and os.path.exists(enc):
+        os.remove(enc)
+
+# ============================================================================
+# 17c. Low-resource results
+# ============================================================================
+# RQ3 results: does the English stage help when Turkish training data are scarce?
+import matplotlib.pyplot as plt
+rows, gains = [], []
+for n in SIZES + ["full"]:
+    for m in ["B0", "E1"]:
+        names = [f"LR{n}_{m}_s{s}" for s in SEEDS] if n != "full" else [f"{m}_lr{LR_FINAL:.0e}_s{s}" for s in SEEDS]
+        t = [load_res(x, "test")["macro_f1"] for x in names]; v = [load_res(x)["macro_f1"] for x in names]
+        mi = [load_res(x, "test")["micro_f1"] for x in names]
+        rows.append({"train_tweets": len(tr) if n == "full" else n, "model": m, "val_macro_f1": round(float(np.mean(v)), 4),
+                     "test_macro_f1": round(float(np.mean(t)), 4), "test_macro_f1_sd": round(float(np.std(t, ddof=1)), 4),
+                     "test_micro_f1": round(float(np.mean(mi)), 4)})
+        if m == "E1":
+            b0 = [load_res(x.replace("E1", "B0"), "test")["macro_f1"] for x in names]
+            gains.append({"train_tweets": len(tr) if n == "full" else n, **{f"gain_s{s}": round(e - b, 4) for s, e, b in zip(SEEDS, t, b0)},
+                          "mean_gain": round(float(np.mean(np.array(t) - np.array(b0))), 4)})
+low, gain = pd.DataFrame(rows), pd.DataFrame(gains)
+low.to_csv(f"{RES}/lowres_summary.csv", index=False); gain.to_csv(f"{RES}/lowres_gains.csv", index=False)
+print(low.to_string(index=False)); print("\nE1 - B0 test macro-F1 per seed:"); print(gain.to_string(index=False))
+
+fig, ax = plt.subplots(figsize=(6.5, 4))
+for m, c, mk in [("B0", "#1f4e79", "o"), ("E1", "#c0504d", "s")]:
+    d = low[low.model == m]
+    ax.errorbar(d.train_tweets, d.test_macro_f1, yerr=d.test_macro_f1_sd, marker=mk, color=c, capsize=4,
+                label="B0 (Turkish only)" if m == "B0" else "E1 (HumAID → Turkish)")
+ax.set_xscale("log"); ax.set_xticks([100, 500, len(tr)], ["100", "500", f"{len(tr):,}"])
+ax.set_xlabel("Turkish training tweets (log scale)"); ax.set_ylabel("Test macro-F1 (mean ± SD, 3 seeds)")
+ax.set_title("Low-resource setting: B0 vs E1"); ax.legend(); ax.grid(alpha=0.3)
+plt.tight_layout(); plt.savefig(f"{RES}/lowres_curve.png", dpi=200); plt.show()
+
+# ============================================================================
+# 18. TensorBoard logs
+# ============================================================================
 # %load_ext tensorboard
 # %tensorboard --logdir {ROOT}/runs
 
-
-# ## 19. Export: requirements and results bundle (no tweets, no model weights)
-
+# ============================================================================
+# 19. Export: requirements and results bundle (no tweets, no model weights)
+# ============================================================================
 import shutil, glob, zipfile
 reqs = [f"torch=={torch.__version__.split('+')[0]}", f"transformers=={transformers.__version__}",
         f"datasets=={datasets.__version__}", f"scikit-learn=={sklearn.__version__}", f"pandas=={pandas.__version__}",

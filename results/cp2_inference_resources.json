@@ -1,0 +1,7 @@
+{
+  "final_run": "B0_lr5e-05_s42",
+  "cpu_latency_ms_median": 309.5,
+  "cpu_latency_ms_p90": 588.6,
+  "cpu_threads": 1,
+  "checkpoint_size_gb": 1.11
+}
