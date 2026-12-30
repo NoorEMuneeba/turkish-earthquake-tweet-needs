@@ -1,0 +1,10 @@
+{
+  "LR_FINAL": 5e-05,
+  "val_macro_f1": {
+    "3e-05": 0.8254,
+    "5e-05": 0.8307
+  },
+  "epochs": 10,
+  "patience": 3,
+  "selected_by": "validation macro-F1, seed 42"
+}

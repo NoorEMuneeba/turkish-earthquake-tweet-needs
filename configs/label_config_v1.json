@@ -1,0 +1,22 @@
+{
+  "labels": [
+    "Enkaz Kaldirma",
+    "Barınma",
+    "Alakasiz",
+    "Yemek",
+    "Isinma",
+    "Giysi",
+    "Arama Ekipmani",
+    "Saglik",
+    "Elektrik Kaynagi",
+    "Su",
+    "Lojistik",
+    "Diger_Ihtiyac"
+  ],
+  "label_map": {
+    "Cenaze": "Diger_Ihtiyac",
+    "Tuvalet": "Diger_Ihtiyac"
+  },
+  "near_dup_similarity": 0.9,
+  "split_seed": 42
+}

@@ -1,0 +1,9 @@
+model,split,runs,macro_f1_mean,macro_f1_sd,micro_f1_mean,micro_f1_sd
+TF-IDF + LR,val,1,0.7708,,0.8453,
+TF-IDF + LR,test,1,0.7491,,0.8415,
+BiGRU + attention,val,3,0.7499,0.0118,0.8406,0.0054
+BiGRU + attention,test,3,0.7148,0.0071,0.8242,0.0026
+"B0: XLM-R, Turkish only",val,3,0.8209,0.0095,0.8901,0.0039
+"B0: XLM-R, Turkish only",test,3,0.8074,0.01,0.874,0.0088
+"E1: XLM-R, HumAID -> Turkish",val,3,0.8169,0.0106,0.891,0.0068
+"E1: XLM-R, HumAID -> Turkish",test,3,0.7978,0.0122,0.8725,0.0083
